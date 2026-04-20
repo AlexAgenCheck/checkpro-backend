@@ -1,0 +1,40 @@
+x-base: &base
+  build:
+    context: .
+    dockerfile: ./compose/local/fastapi/Dockerfile
+  image: checkpro_local_fastapi
+  depends_on:
+    - postgres
+  env_file:
+    - ./.envs/.local/.env
+  volumes:
+    - ./src/checkpro:/app/checkpro
+  restart: unless-stopped
+
+services:
+  fastapi:
+    <<: *base
+    ports:
+      - "9000:9000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    command: /start
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://checkpro:abc123@postgres:5432/checkpro
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_USER=checkpro
+      - POSTGRES_PASSWORD=abc123
+    ports:
+      - "54321:5432"
+    volumes:
+      - checkpro_data:/var/lib/postgresql/data
+
+volumes:
+  checkpro_data:

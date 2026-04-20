@@ -1,0 +1,1 @@
+CHECKPRO: str = "/checkpro"
